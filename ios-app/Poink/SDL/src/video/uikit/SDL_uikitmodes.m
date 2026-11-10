@@ -312,13 +312,14 @@ UIKit_IsDisplayLandscape(UIScreen *uiscreen)
 {
 #if !TARGET_OS_TV
     if (uiscreen == [UIScreen mainScreen]) {
-        return UIInterfaceOrientationIsLandscape([UIApplication sharedApplication].statusBarOrientation);
-    } else
-#endif /* !TARGET_OS_TV */
-    {
-        CGSize size = uiscreen.bounds.size;
-        return (size.width > size.height);
+        UIInterfaceOrientation orient = UIKit_GetInterfaceOrientation();
+        if (orient != UIInterfaceOrientationUnknown) {
+            return UIInterfaceOrientationIsLandscape(orient);
+        }
     }
+#endif /* !TARGET_OS_TV */
+    CGSize size = uiscreen.bounds.size;
+    return (size.width > size.height);
 }
 
 int
@@ -489,10 +490,11 @@ UIKit_QuitModes(_THIS)
 #if !TARGET_OS_TV
 void SDL_OnApplicationDidChangeStatusBarOrientation()
 {
-    BOOL isLandscape = UIInterfaceOrientationIsLandscape([UIApplication sharedApplication].statusBarOrientation);
+    UIInterfaceOrientation orient = UIKit_GetInterfaceOrientation();
+    BOOL isLandscape = UIInterfaceOrientationIsLandscape(orient);
     SDL_VideoDisplay *display = SDL_GetDisplay(0);
 
-    if (display) {
+    if (display && orient != UIInterfaceOrientationUnknown) {
         SDL_DisplayMode *desktopmode = &display->desktop_mode;
         SDL_DisplayMode *currentmode = &display->current_mode;
         SDL_DisplayOrientation orientation = SDL_ORIENTATION_UNKNOWN;
@@ -514,7 +516,7 @@ void SDL_OnApplicationDidChangeStatusBarOrientation()
             currentmode->h = height;
         }
 
-        switch ([UIApplication sharedApplication].statusBarOrientation) {
+        switch (orient) {
         case UIInterfaceOrientationPortrait:
             orientation = SDL_ORIENTATION_PORTRAIT;
             break;

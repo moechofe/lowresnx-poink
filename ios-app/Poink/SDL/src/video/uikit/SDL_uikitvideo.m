@@ -219,8 +219,8 @@ UIKit_ComputeViewFrame(SDL_Window *window, UIScreen *screen)
      * https://bugzilla.libsdl.org/show_bug.cgi?id=3505
      * https://bugzilla.libsdl.org/show_bug.cgi?id=3465
      * https://forums.developer.apple.com/thread/65337 */
-    if (UIKit_IsSystemVersionAtLeast(8.0)) {
-        UIInterfaceOrientation orient = [UIApplication sharedApplication].statusBarOrientation;
+    UIInterfaceOrientation orient = UIKit_GetInterfaceOrientation();
+    if (UIKit_IsSystemVersionAtLeast(8.0) && orient != UIInterfaceOrientationUnknown) {
         BOOL landscape = UIInterfaceOrientationIsLandscape(orient);
         BOOL fullscreen = CGRectEqualToRect(screen.bounds, frame);
 
@@ -236,6 +236,26 @@ UIKit_ComputeViewFrame(SDL_Window *window, UIScreen *screen)
 
     return frame;
 }
+
+#if !TARGET_OS_TV
+UIInterfaceOrientation
+UIKit_GetInterfaceOrientation(void)
+{
+    if (@available(iOS 16.0, *)) {
+        for (UIScene *scene in [UIApplication sharedApplication].connectedScenes) {
+            if ([scene isKindOfClass:[UIWindowScene class]] &&
+                [scene.session.role isEqualToString:UIWindowSceneSessionRoleApplication]) {
+                return ((UIWindowScene *)scene).effectiveGeometry.interfaceOrientation;
+            }
+        }
+        return UIInterfaceOrientationUnknown;
+    }
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wdeprecated-declarations"
+    return [UIApplication sharedApplication].statusBarOrientation;
+#pragma clang diagnostic pop
+}
+#endif /* !TARGET_OS_TV */
 
 void
 UIKit_ForceUpdateHomeIndicator()

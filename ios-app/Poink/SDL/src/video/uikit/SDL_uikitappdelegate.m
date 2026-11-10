@@ -91,7 +91,7 @@ SDL_IdleTimerDisabledChanged(void *userdata, const char *name, const char *oldVa
 static UIImage *
 SDL_LoadLaunchImageNamed(NSString *name, int screenh)
 {
-    UIInterfaceOrientation curorient = [UIApplication sharedApplication].statusBarOrientation;
+    UIInterfaceOrientation curorient = UIKit_GetInterfaceOrientation();
     UIUserInterfaceIdiom idiom = [UIDevice currentDevice].userInterfaceIdiom;
     UIImage *image = nil;
 
@@ -184,7 +184,7 @@ SDL_LoadLaunchImageNamed(NSString *name, int screenh)
         int screenh = (int)([UIScreen mainScreen].bounds.size.height + 0.5);
 
 #if !TARGET_OS_TV
-        UIInterfaceOrientation curorient = [UIApplication sharedApplication].statusBarOrientation;
+        UIInterfaceOrientation curorient = UIKit_GetInterfaceOrientation();
 
         /* We always want portrait-oriented size, to match UILaunchImageSize. */
         if (screenw > screenh) {
@@ -319,6 +319,18 @@ SDL_LoadLaunchImageNamed(NSString *name, int screenh)
 
 @end
 
+/* Whether SDL_main has been scheduled. It must only run once, even if UIKit
+ * connects more than one scene. */
+static BOOL SDL_main_started = NO;
+
+/* Only the main application scene drives SDL. External display scenes are
+ * left alone. */
+static BOOL
+UIKit_IsApplicationScene(UIScene *scene) API_AVAILABLE(ios(13.0), tvos(13.0))
+{
+    return [scene.session.role isEqualToString:UIWindowSceneSessionRoleApplication];
+}
+
 @implementation SDLUIKitDelegate {
     UIWindow *launchWindow;
 }
@@ -380,9 +392,14 @@ SDL_LoadLaunchImageNamed(NSString *name, int screenh)
     /* exit(exit_status); */
 }
 
-- (BOOL)application:(UIApplication *)application didFinishLaunchingWithOptions:(NSDictionary *)launchOptions
+/* Shows the launch screen in `scene` (a UIWindowScene, or nil without the
+ * scene life cycle) and schedules SDL_main. */
+- (void)startApplicationInScene:(id)scene
 {
-    NSBundle *bundle = [NSBundle mainBundle];
+    if (SDL_main_started) {
+        return;
+    }
+    SDL_main_started = YES;
 
 #if SDL_IPHONE_LAUNCHSCREEN
     /* The normal launch screen is displayed until didFinishLaunching returns,
@@ -391,6 +408,7 @@ SDL_LoadLaunchImageNamed(NSString *name, int screenh)
      * displayed (e.g. if resources are loaded before SDL_GL_SwapWindow is
      * called), so we show the launch screen programmatically until the first
      * time events are pumped. */
+    NSBundle *bundle = [NSBundle mainBundle];
     UIViewController *vc = nil;
     NSString *screenname = nil;
 
@@ -417,7 +435,15 @@ SDL_LoadLaunchImageNamed(NSString *name, int screenh)
     }
 
     if (vc.view) {
-        launchWindow = [[UIWindow alloc] initWithFrame:[UIScreen mainScreen].bounds];
+        if (@available(iOS 13.0, tvOS 13.0, *)) {
+            if (scene) {
+                launchWindow = [[UIWindow alloc] initWithWindowScene:scene];
+                launchWindow.frame = [UIScreen mainScreen].bounds;
+            }
+        }
+        if (!launchWindow) {
+            launchWindow = [[UIWindow alloc] initWithFrame:[UIScreen mainScreen].bounds];
+        }
 
         /* We don't want the launch window immediately hidden when a real SDL
          * window is shown - we fade it out ourselves when we're ready. */
@@ -431,6 +457,14 @@ SDL_LoadLaunchImageNamed(NSString *name, int screenh)
     }
 #endif
 
+    SDL_SetMainReady();
+    [self performSelector:@selector(postFinishLaunch) withObject:nil afterDelay:0.0];
+}
+
+- (BOOL)application:(UIApplication *)application didFinishLaunchingWithOptions:(NSDictionary *)launchOptions
+{
+    NSBundle *bundle = [NSBundle mainBundle];
+
     /* Set working directory to resource path */
     [[NSFileManager defaultManager] changeCurrentDirectoryPath:[bundle resourcePath]];
 
@@ -438,11 +472,80 @@ SDL_LoadLaunchImageNamed(NSString *name, int screenh)
     SDL_AddHintCallback(SDL_HINT_IDLE_TIMER_DISABLED,
                         SDL_IdleTimerDisabledChanged, NULL);
 
-    SDL_SetMainReady();
-    [self performSelector:@selector(postFinishLaunch) withObject:nil afterDelay:0.0];
+    if (@available(iOS 13.0, tvOS 13.0, *)) {
+        /* UIScene life cycle: started in scene:willConnectToSession:options: */
+    } else {
+        [self startApplicationInScene:nil];
+    }
 
     return YES;
 }
+
+/* Opts into the UIScene life cycle, which apps built with recent SDKs must
+ * adopt. UIKit creates another instance of this class as the scene delegate;
+ * the application-level lifecycle methods below are then no longer called. */
+- (UISceneConfiguration *)application:(UIApplication *)application configurationForConnectingSceneSession:(UISceneSession *)connectingSceneSession options:(UISceneConnectionOptions *)options API_AVAILABLE(ios(13.0), tvos(13.0))
+{
+    UISceneConfiguration *config = [[UISceneConfiguration alloc] initWithName:nil sessionRole:connectingSceneSession.role];
+    config.delegateClass = [self class];
+    return config;
+}
+
+- (void)scene:(UIScene *)scene willConnectToSession:(UISceneSession *)session options:(UISceneConnectionOptions *)connectionOptions API_AVAILABLE(ios(13.0), tvos(13.0))
+{
+    if (![scene isKindOfClass:[UIWindowScene class]] || !UIKit_IsApplicationScene(scene)) {
+        return;
+    }
+    [self startApplicationInScene:scene];
+
+    for (UIOpenURLContext *context in connectionOptions.URLContexts) {
+        [self sendDropFileForURL:context.URL];
+    }
+}
+
+- (void)scene:(UIScene *)scene openURLContexts:(NSSet<UIOpenURLContext *> *)URLContexts API_AVAILABLE(ios(13.0), tvos(13.0))
+{
+    for (UIOpenURLContext *context in URLContexts) {
+        [self sendDropFileForURL:context.URL];
+    }
+}
+
+- (void)sceneWillResignActive:(UIScene *)scene API_AVAILABLE(ios(13.0), tvos(13.0))
+{
+    if (UIKit_IsApplicationScene(scene)) {
+        SDL_OnApplicationWillResignActive();
+    }
+}
+
+- (void)sceneDidEnterBackground:(UIScene *)scene API_AVAILABLE(ios(13.0), tvos(13.0))
+{
+    if (UIKit_IsApplicationScene(scene)) {
+        SDL_OnApplicationDidEnterBackground();
+    }
+}
+
+- (void)sceneWillEnterForeground:(UIScene *)scene API_AVAILABLE(ios(13.0), tvos(13.0))
+{
+    if (UIKit_IsApplicationScene(scene)) {
+        SDL_OnApplicationWillEnterForeground();
+    }
+}
+
+- (void)sceneDidBecomeActive:(UIScene *)scene API_AVAILABLE(ios(13.0), tvos(13.0))
+{
+    if (UIKit_IsApplicationScene(scene)) {
+        SDL_OnApplicationDidBecomeActive();
+    }
+}
+
+#if !TARGET_OS_TV
+- (void)windowScene:(UIWindowScene *)windowScene didUpdateCoordinateSpace:(id<UICoordinateSpace>)previousCoordinateSpace interfaceOrientation:(UIInterfaceOrientation)previousInterfaceOrientation traitCollection:(UITraitCollection *)previousTraitCollection API_AVAILABLE(ios(13.0))
+{
+    if (UIKit_IsApplicationScene(windowScene) && windowScene.interfaceOrientation != previousInterfaceOrientation) {
+        SDL_OnApplicationDidChangeStatusBarOrientation();
+    }
+}
+#endif
 
 - (UIWindow *)window
 {

@@ -212,11 +212,25 @@ UIKit_CreateWindow(_THIS, SDL_Window *window)
 
         /* ignore the size user requested, and make a fullscreen window */
         /* !!! FIXME: can we have a smaller view? */
-        UIWindow *uiwindow = [[SDL_uikitwindow alloc] initWithFrame:data.uiscreen.bounds];
+        UIWindow *uiwindow = nil;
+        if (@available(iOS 13.0, tvOS 13.0, *)) {
+            /* With the UIScene life cycle, a window is only shown if it
+             * belongs to the scene of its screen. */
+            for (UIScene *scene in [UIApplication sharedApplication].connectedScenes) {
+                if ([scene isKindOfClass:[UIWindowScene class]] && ((UIWindowScene *)scene).screen == data.uiscreen) {
+                    uiwindow = [[SDL_uikitwindow alloc] initWithWindowScene:(UIWindowScene *)scene];
+                    uiwindow.frame = data.uiscreen.bounds;
+                    break;
+                }
+            }
+        }
+        if (!uiwindow) {
+            uiwindow = [[SDL_uikitwindow alloc] initWithFrame:data.uiscreen.bounds];
 
-        /* put the window on an external display if appropriate. */
-        if (data.uiscreen != [UIScreen mainScreen]) {
-            [uiwindow setScreen:data.uiscreen];
+            /* put the window on an external display if appropriate. */
+            if (data.uiscreen != [UIScreen mainScreen]) {
+                [uiwindow setScreen:data.uiscreen];
+            }
         }
 
         if (SetupWindowData(_this, window, uiwindow, SDL_TRUE) < 0) {

@@ -35,6 +35,13 @@
 
 CGRect UIKit_ComputeViewFrame(SDL_Window *window, UIScreen *screen);
 
+#if !TARGET_OS_TV
+/* Interface orientation of the application scene. Replaces
+ * UIApplication.statusBarOrientation, which is unknown under the UIScene
+ * life cycle. */
+UIInterfaceOrientation UIKit_GetInterfaceOrientation(void);
+#endif
+
 #endif /* __OBJC__ */
 
 void UIKit_SuspendScreenSaver(_THIS);

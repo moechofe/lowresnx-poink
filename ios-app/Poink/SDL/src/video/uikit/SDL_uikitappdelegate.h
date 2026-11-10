@@ -29,7 +29,7 @@
 
 @end
 
-@interface SDLUIKitDelegate : NSObject<UIApplicationDelegate>
+@interface SDLUIKitDelegate : NSObject<UIApplicationDelegate, UIWindowSceneDelegate>
 
 + (id)sharedAppDelegate;
 + (NSString *)getAppDelegateClassName;

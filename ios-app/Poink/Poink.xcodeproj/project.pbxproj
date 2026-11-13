@@ -321,7 +321,6 @@
 		5B44FAA224ED137200CD3D0A /* SDL_cpuinfo.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = SDL_cpuinfo.h; sourceTree = "<group>"; };
 		5B44FAA324ED137200CD3D0A /* SDL_test_compare.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = SDL_test_compare.h; sourceTree = "<group>"; };
 		5B44FAA424ED137200CD3D0A /* SDL_opengles2_gl2.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = SDL_opengles2_gl2.h; sourceTree = "<group>"; };
-		5BEA1D1D26C1151300CB98E9 /* simulator_screenshot_73487A4F-9F93-4FA2-9703-FB0B5CFD671E.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; name = "simulator_screenshot_73487A4F-9F93-4FA2-9703-FB0B5CFD671E.png"; path = "../../../../../../var/folders/6w/zhspbvxd7dx2jj04ws85kf2w0000gp/T/com.apple.appstoreagent/simulator_screenshot_73487A4F-9F93-4FA2-9703-FB0B5CFD671E.png"; sourceTree = "<group>"; };
 		5BF508CE24EA9BFE000C8DF5 /* AVFoundation.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = AVFoundation.framework; path = System/Library/Frameworks/AVFoundation.framework; sourceTree = SDKROOT; };
 		5BF508D024EA9C09000C8DF5 /* Metal.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = Metal.framework; path = System/Library/Frameworks/Metal.framework; sourceTree = SDKROOT; };
 		5BF508D224EA9C16000C8DF5 /* CoreServices.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = CoreServices.framework; path = System/Library/Frameworks/CoreServices.framework; sourceTree = SDKROOT; };
@@ -405,7 +404,6 @@
 		29B97323FDCFA39411CA2CEA /* Frameworks */ = {
 			isa = PBXGroup;
 			children = (
-				5BEA1D1D26C1151300CB98E9 /* simulator_screenshot_73487A4F-9F93-4FA2-9703-FB0B5CFD671E.png */,
 				5BF508D424EA9C24000C8DF5 /* CoreBluetooth.framework */,
 				5BF508D224EA9C16000C8DF5 /* CoreServices.framework */,
 				5BF508D024EA9C09000C8DF5 /* Metal.framework */,
@@ -881,16 +879,18 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CLANG_ENABLE_OBJC_WEAK = YES;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 20260211;
+				CURRENT_PROJECT_VERSION = 20261113;
 				DEVELOPMENT_TEAM = YWZ55H4QT9;
 				GCC_DYNAMIC_NO_PIC = NO;
 				GCC_OPTIMIZATION_LEVEL = 0;
 				GCC_PRECOMPILE_PREFIX_HEADER = YES;
 				GCC_PREFIX_HEADER = "";
 				INFOPLIST_FILE = Info.plist;
-				IPHONEOS_DEPLOYMENT_TARGET = 12.1;
+				INFOPLIST_KEY_CFBundleDisplayName = "Poink!";
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.action-games";
+				IPHONEOS_DEPLOYMENT_TARGET = 15.0;
 				LIBRARY_SEARCH_PATHS = "$(inherited)";
-				MARKETING_VERSION = 1.8;
+				MARKETING_VERSION = 1.10;
 				PRODUCT_BUNDLE_IDENTIFIER = com.moechofe.Poink;
 				PRODUCT_NAME = Poink;
 				TARGETED_DEVICE_FAMILY = "1,2";
@@ -905,14 +905,16 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CLANG_ENABLE_OBJC_WEAK = YES;
 				COPY_PHASE_STRIP = YES;
-				CURRENT_PROJECT_VERSION = 20260211;
+				CURRENT_PROJECT_VERSION = 20261113;
 				DEVELOPMENT_TEAM = YWZ55H4QT9;
 				GCC_PRECOMPILE_PREFIX_HEADER = YES;
 				GCC_PREFIX_HEADER = "";
 				INFOPLIST_FILE = Info.plist;
-				IPHONEOS_DEPLOYMENT_TARGET = 12.1;
+				INFOPLIST_KEY_CFBundleDisplayName = "Poink!";
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.action-games";
+				IPHONEOS_DEPLOYMENT_TARGET = 15.0;
 				LIBRARY_SEARCH_PATHS = "$(inherited)";
-				MARKETING_VERSION = 1.8;
+				MARKETING_VERSION = 1.10;
 				PRODUCT_BUNDLE_IDENTIFIER = com.moechofe.Poink;
 				PRODUCT_NAME = Poink;
 				TARGETED_DEVICE_FAMILY = "1,2";

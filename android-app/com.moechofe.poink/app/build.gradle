@@ -10,13 +10,13 @@ else {
 android {
     compileSdk 36
     defaultConfig {
+        minSdk 24
         if (buildAsApplication) {
             applicationId "com.moechofe.poink"
         }
-        minSdkVersion 21
         targetSdkVersion 36
-        versionCode 10
-        versionName '1.7.1'
+        versionCode 13
+        versionName '1.10'
         externalNativeBuild {
             ndkBuild {
                 arguments "APP_PLATFORM=android-16"
